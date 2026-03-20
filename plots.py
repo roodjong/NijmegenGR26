@@ -223,6 +223,9 @@ STEMBUROS = {
     "Stembureau Griffioen": [51.846371551586024, 5.842413254915808],
 }
 
+fig = plt.figure(figsize=(20, 20), dpi=100)
+ax = fig.add_subplot(111)
+
 data = pd.read_csv("osv4-3_telling_GR26_nijmegen.csv", sep=";", skiprows=5)
 data.loc[:, ["Lijstnummer", "Aanduiding"]] = data.loc[
     :, ["Lijstnummer", "Aanduiding"]
@@ -241,8 +244,8 @@ wijken = gpd.read_file(
 
 wijken.to_crs(epsg=3857, inplace=True)
 
-plot = wijken.plot(
-    column="WIJKNAAM", facecolor="none", edgecolor="black", linewidth=2
+wijken.plot(
+    ax=ax, column="WIJKNAAM", facecolor="none", edgecolor="grey", linewidth=2
 )
 
 stdf = pd.DataFrame(STEMBUROS).transpose()
@@ -281,18 +284,24 @@ stgdf["stemmen procent"] = stgdf["stemmen"] / stgdf["geldige biljetten"] * 100
 
 stgdf.to_crs(epsg=3857, inplace=True)
 stgdf.loc[stgdf["stemmen"] == 0].plot(
-    ax=plot, marker="o", color="blue", markersize=5
+    ax=ax, marker="o", color="blue", markersize=5
 )
 
 stgdf.plot(
-    ax=plot,
+    ax=ax,
     marker="o",
     color="red",
     markersize=stgdf["stemmen procent"] * 50,
 )
 
-ctx.add_basemap(plot)
+for s, g in zip(stgdf["stemmen procent"], stgdf["geometry"]):
+    xy = g.coords[0]
+    ax.text(xy[0], xy[1], f"{s:.2f}", fontweight="bold")
+
+ctx.add_basemap(ax)
 
 stgdf.sort_values(by="stemmen procent").to_csv("out.csv")
 
+fig.tight_layout()
 plt.show()
+fig.savefig("out.png")
