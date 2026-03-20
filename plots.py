@@ -287,6 +287,21 @@ stgdf.loc[stgdf["stemmen"] == 0].plot(
     ax=ax, marker="o", color="blue", markersize=5
 )
 
+joined = gpd.sjoin(stgdf, wijken, how="left", predicate="within")
+wijken = pd.merge(
+    wijken,
+    joined.groupby("WIJKNAAM").aggregate(
+        {"stemmen": "sum", "geldige biljetten": "sum"}
+    ),
+    left_on="WIJKNAAM",
+    right_index=True,
+)
+wijken["stemmen procent"] = (
+    wijken["stemmen"] / wijken["geldige biljetten"] * 100
+)
+
+wijken.plot(ax=ax, column=wijken["stemmen procent"], alpha=0.33, legend=True)
+
 stgdf.plot(
     ax=ax,
     marker="o",
